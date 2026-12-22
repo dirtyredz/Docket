@@ -4,13 +4,13 @@ import { planAdd } from "../../../core/items/add.mjs";
 import { parseBatch, planAddBatch } from "../../../core/items/batch.mjs";
 import { mutateWorkStore as mutateStore } from "../../../state/claims/work.mjs";
 import { many, parseCommand, usageError } from "../../args.mjs";
-import { readInput } from "../../input.mjs";
+import { readInput, readUtf8Input } from "../../input.mjs";
 import { bool, flagNamed, repeat, repoOf, str } from "./options.mjs";
 
 function readBody(args) {
   if (args["body-file"] === undefined) return args.body;
   if (args.body !== undefined) throw usageError("use --body or --body-file, not both");
-  return readInput(args["body-file"], "body");
+  return readUtf8Input(args["body-file"], "body");
 }
 
 const SINGLE_ONLY = ["type", "priority", "title", "body", "body-file", "area", "status", "parent"];

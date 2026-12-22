@@ -171,6 +171,17 @@ describe("add body input", () => {
     assert.deepEqual(items(r), []);
   });
 
+  test("batch decoding is lenient: a Windows-1252 byte is replaced, a BOM is refused", () => {
+    const r = repo();
+    const json = '[{"type":"bug","priority":"P1","title":"caf\u00e9","body":"facts"}]';
+    const bom = run(r, ["add", "--batch", "-"], `\uFEFF${json}`);
+    assert.notEqual(bom.status, 0, bom.stdout);
+    assert.match(bom.json.error.message, /not valid JSON/);
+    assert.deepEqual(items(r), []);
+    const { items: made } = ok(run(r, ["add", "--batch", "-"], Buffer.from(json, "latin1")));
+    assert.ok(readItem(r.root, made[0].id).includes("# caf\uFFFD\n"));
+  });
+
   test("a CRLF body with text is still accepted", () => {
     const r = repo();
     const { id } = ok(run(r, [...NEW, "--body-file", "-"], "\uFEFFline\r\ntwo\r\n"));

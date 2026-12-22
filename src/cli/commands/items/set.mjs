@@ -6,7 +6,7 @@ import { isBlankBody } from "../../../core/items/content/blank.mjs";
 import { replaceBody } from "../../../core/items/content/body.mjs";
 import { workClaims as claims } from "../../../state/claims/work.mjs";
 import { parseCommand, requirePositional, usageError } from "../../args.mjs";
-import { readInput } from "../../input.mjs";
+import { readUtf8Input } from "../../input.mjs";
 import { bool, flagNamed, repoOf, str } from "./options.mjs";
 
 const SCALAR_FLAGS = [
@@ -28,7 +28,7 @@ function setBody(args, io, id) {
   if (!args.expect) {
     throw usageError("--body-file needs --expect <revision> (from dk show --json)");
   }
-  const body = readInput(args["body-file"], "body");
+  const body = readUtf8Input(args["body-file"], "body");
   // Blank input goes on to core, whose refusal names the opt-out, even when it has CRs.
   if (body.includes("\r") && !isBlankBody(body)) {
     throw usageError("body contains CR characters (use LF line endings)");
