@@ -10,7 +10,8 @@ Non-obvious traps, from `plans/PLAN.md` sections 6 and 7, the merge test, and bu
 - **Item write and claim update are not transactional.** If the item write succeeds and claim cleanup
   fails, report the incomplete cleanup; do not claim the item write failed.
 - **Windows file locks.** Rename onto a file held open by an editor, antivirus or indexer can fail
-  transiently. Atomic write retries with backoff; test it. Prefer temp file in the same directory.
+  transiently. Atomic write retries for about 5 s, then fails `DOCKET_LOCKED`. Keep that far below the lock's
+  60 s stale age. Claims writers refuse an unreadable or damaged claims file; only a missing one is empty.
 - **Rank edge cases.** Generated ranks use a dense subset of `[a-z]+`. A hand-written legal rank can
   leave no representable gap between neighbours; `docket` returns a clear error instead of rewriting a
   whole priority band. Duplicate ranks within a priority are warnings, not errors. Order is

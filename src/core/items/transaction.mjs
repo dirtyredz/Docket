@@ -102,7 +102,10 @@ export function mutateStore(ctx, plan, { lock, ops } = {}) {
           });
           written.push({ id: o.id, revision });
         } catch (err) {
-          if (written.length) Object.assign(err, { partial: true, written: [...written] });
+          if (written.length) {
+            err.message += `; already saved: ${written.map((w) => w.id).join(", ")}`;
+            Object.assign(err, { partial: true, written: [...written] });
+          }
           throw err;
         }
       }

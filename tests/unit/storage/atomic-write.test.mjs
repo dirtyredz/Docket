@@ -8,7 +8,16 @@ import { atomicWrite } from "../../../src/storage/atomic-write.mjs";
 import { itemPath, writeItemFile } from "../../../src/storage/item-store.mjs";
 import { acquireLock, breakStale, withLock } from "../../../src/storage/lock.mjs";
 import { readWithRevision } from "../../../src/storage/revision.mjs";
-import { CLI, ROOT, itemText, makeRepo, runCli, tempDir } from "../../helpers/repository.mjs";
+import {
+  CLI,
+  ROOT,
+  itemText,
+  makeRepo,
+  readItem,
+  runCli,
+  tempDir,
+} from "../../helpers/repository.mjs";
+import { WINDOWS, holdFile } from "../../helpers/hold.mjs";
 
 const url = (rel) => pathToFileURL(path.join(ROOT, rel)).href;
 const fail = (code, times = Infinity) => {
@@ -106,9 +115,14 @@ test("permanently failing rename throws EPERM and leaves no temp file", (t) => {
   const file = path.join(dir, "a.txt");
   fs.writeFileSync(file, "keep");
   const ops = { rename: fail("EPERM"), link: fs.linkSync };
-  assert.throws(() => atomicWrite(file, "x", { ops, retry: { attempts: 3, delayMs: 1 } }), {
-    code: "EPERM",
-  });
+  assert.throws(
+    () => atomicWrite(file, "x", { ops, retry: { attempts: 3, delayMs: 1 } }),
+    (err) =>
+      err.code === "DOCKET_LOCKED" &&
+      err.cause.code === "EPERM" &&
+      err.message.includes(file) &&
+      /nothing was written/.test(err.message),
+  );
   assert.equal(fs.readFileSync(file, "utf8"), "keep");
   noTemps(dir);
 });
@@ -120,7 +134,7 @@ test("permanently failing link on createOnly throws EBUSY and leaves no temp fil
   const ops = { rename: fs.renameSync, link: fail("EBUSY") };
   assert.throws(
     () => atomicWrite(file, "x", { createOnly: true, ops, retry: { attempts: 3, delayMs: 1 } }),
-    { code: "EBUSY" },
+    { code: "DOCKET_LOCKED" },
   );
   assert.equal(fs.existsSync(file), false);
   noTemps(dir);
@@ -259,4 +273,34 @@ test("breaking a stale lock never deletes a fresh lock taken after the judgement
   fs.writeFileSync(lockPath, judged); // still the judged lock: it is broken
   breakStale(lockPath, { content: judged });
   assert.deepEqual(fs.readdirSync(dir), []);
+});
+
+const windowsOnly = { skip: !WINDOWS && "needs Windows sharing rules", timeout: 60000 };
+
+test("a destination held open for 2 s is written once released", windowsOnly, async (t) => {
+  const { dir, cleanup } = tempDir();
+  t.after(cleanup);
+  const file = path.join(dir, "a.txt");
+  fs.writeFileSync(file, "old");
+  const hold = await holdFile(file, { ms: 2000 });
+  t.after(hold.release);
+  atomicWrite(file, "new");
+  assert.equal(fs.readFileSync(file, "utf8"), "new");
+  noTemps(dir);
+});
+
+test("a destination held past the budget fails cleanly from the CLI", windowsOnly, async (t) => {
+  const repo = makeRepo({ "dk-00000001": itemText() });
+  const items = path.join(repo.root, "docs", "items");
+  const before = readItem(repo.root, "dk-00000001");
+  const hold = await holdFile(path.join(items, "dk-00000001.md"), { ms: 40000 });
+  t.after(async () => {
+    await hold.release();
+    repo.cleanup();
+  });
+  const r = runCli(["set", "dk-00000001", "--priority", "P1", "--repo", repo.root]);
+  assert.equal(r.status, 3, r.stderr);
+  assert.match(r.stderr, /dk-00000001\.md.*nothing was written/);
+  assert.equal(readItem(repo.root, "dk-00000001"), before);
+  noTemps(items);
 });

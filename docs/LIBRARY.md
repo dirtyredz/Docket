@@ -94,9 +94,9 @@ blocked_by, relates}, reverse: {children, fixedBy, blocks, relates}, reverseStor
 
 The `docket/claims` facade additionally exports `workClaims`, an opaque binding-aware claims dependency
 (its shape is private). Pass it as `claims` to `setItem` and the readers: entering WIP then records the current
-branch and canonical checkout in the common-dir store. Existing `releaseItem` and `readClaims`
-contracts are unchanged; releasing or expiring a claim retains its work evidence. Activity and
-worktree release are CLI-only interfaces.
+branch and canonical checkout in the common-dir store. Releasing or expiring a claim retains its work evidence. Activity and
+worktree release are CLI-only interfaces. `readClaims` shows an unreadable or damaged claims file as empty
+(after up to about 5 s of retries); `releaseItem` and claim-recording writes refuse it and change nothing.
 
 `revision` is a hash of an item file's exact bytes. Each mutation takes the item lock, re-reads every item,
 checks preconditions, validates the result (a change that would introduce a validation error is
@@ -122,6 +122,7 @@ revision}]}`. With `expectRevisions` (send `relationsView(...).revisions`): the 
   is `DOCKET_USAGE`, a stale one `DOCKET_CONFLICT`, and every check runs before the first write. Entries
   for files the edit does not rewrite are ignored. Without the map (the CLI), holders are written at the
   revision just read inside the lock.
+- An empty or blank id in a `linkItem` change is `DOCKET_USAGE` (`details.field` names it); detach a parent with `clearParent`.
 - **Partial writes.** A relation edit that rewrites two files writes each atomically, not both as one
   transaction. If a later write fails after an earlier one landed, the error is rethrown with
   `partial: true` and `written` (the files already replaced): treat the outcome as uncertain and re-read
@@ -134,12 +135,12 @@ revision}]}`. With `expectRevisions` (send `relationsView(...).revisions`): the 
 Failures are `Error`s with a stable `code` (a `CODES` value) and optional `details`. `KIND_OF_CODE` maps each
 code to `usage`, `conflict`, `notFound`, `failed` or `internal`.
 
-| Code                | Meaning                                                                                                    |
-| ------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `DOCKET_CONFLICT`   | stale `expect` or revision-map entry; `details: {id, expected, actual}`                                    |
-| `DOCKET_LOCKED`     | another writer holds the item lock                                                                         |
-| `DOCKET_NOT_FOUND`  | item, note, registered repo or checkout; an unavailable checkout (`details.unavailable`)                   |
-| `DOCKET_INVALID`    | a malformed item that must be fixed by hand, a change that would add a validation error, a broken registry |
-| `DOCKET_USAGE`      | bad input: ids, refs, missing `expect` or map entries, unsafe (linked or escaping) item storage            |
-| `DOCKET_NOT_A_REPO` | not a Git checkout, or not exactly a checkout root                                                         |
-| `DOCKET_GIT`        | a Git subprocess failed                                                                                    |
+| Code                | Meaning                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `DOCKET_CONFLICT`   | stale `expect` or revision-map entry; `details: {id, expected, actual}`                                                         |
+| `DOCKET_LOCKED`     | another writer holds the item lock, or retries on a busy or access-denied file ran out                                          |
+| `DOCKET_NOT_FOUND`  | item, note, registered repo or checkout; an unavailable checkout (`details.unavailable`)                                        |
+| `DOCKET_INVALID`    | a malformed item that must be fixed by hand, a change that would add a validation error, a broken registry, damaged claims data |
+| `DOCKET_USAGE`      | bad input: ids, refs, missing `expect` or map entries, unsafe (linked or escaping) item storage                                 |
+| `DOCKET_NOT_A_REPO` | not a Git checkout, or not exactly a checkout root                                                                              |
+| `DOCKET_GIT`        | a Git subprocess failed                                                                                                         |

@@ -9,6 +9,7 @@ import { sameKey } from "../../repository/canonical.mjs";
 import { branchActivity, workBinding, worktreePath } from "../../repository/work-activity.mjs";
 import {
   buildClaim,
+  loadEnvelope,
   readClaims,
   readWork,
   recordBinding,
@@ -32,8 +33,8 @@ function saveAfterItems(commonDir, claims, work, written) {
 
 /** Claim `id` and enter WIP in one common-dir lock; the binding is saved after the item write. */
 export function claimWork(ctx, id, options) {
-  return withWorkLock(ctx.commonDir, (work) => {
-    const { claims } = readClaims(ctx.commonDir);
+  return withWorkLock(ctx.commonDir, () => {
+    const { claims, work } = loadEnvelope(ctx.commonDir);
     const result = buildClaim(claims, id, { ...options, ...workBinding(ctx.root) });
     const entered = mutateStore(ctx, (s) =>
       planSet(s, id, { status: "wip" }, { today: localDate() }),
@@ -62,8 +63,8 @@ export function activity(ctx, { ids = [], now = new Date() } = {}) {
 
 export function releaseWorktree(ctx, p) {
   const target = worktreePath(p);
-  return withWorkLock(ctx.commonDir, (work) => {
-    const ids = Object.entries(work)
+  return withWorkLock(ctx.commonDir, () => {
+    const ids = Object.entries(loadEnvelope(ctx.commonDir).work)
       .filter(
         ([, binding]) => typeof binding?.worktree === "string" && sameKey(binding.worktree, target),
       )
@@ -74,9 +75,14 @@ export function releaseWorktree(ctx, p) {
 
 /** Apply an item plan and record only newly entered WIP, including batch additions. */
 export function mutateWorkStore(ctx, plan) {
-  return withWorkLock(ctx.commonDir, (work) => {
+  return withWorkLock(ctx.commonDir, () => {
     const binding = workBinding(ctx.root);
     const entered = new Set();
+    let envelope; // loaded before any item write, and only when there is work to record
+    const save = (ids, written) => {
+      recordBinding(envelope.work, ids, binding);
+      saveAfterItems(ctx.commonDir, envelope.claims, envelope.work, written);
+    };
     let result;
     try {
       result = mutateStore(ctx, (store) => {
@@ -86,21 +92,16 @@ export function mutateWorkStore(ctx, plan) {
             entered.add(w.id);
           }
         }
+        if (entered.size) envelope = loadEnvelope(ctx.commonDir);
         return planned;
       });
     } catch (err) {
       const written = err.written ?? [];
       const kept = written.filter(({ id }) => entered.has(id)).map(({ id }) => id);
-      if (kept.length) {
-        recordBinding(work, kept, binding);
-        saveAfterItems(ctx.commonDir, readClaims(ctx.commonDir).claims, work, written);
-      }
+      if (kept.length) save(kept, written);
       throw err;
     }
-    if (entered.size) {
-      recordBinding(work, entered, binding);
-      saveAfterItems(ctx.commonDir, readClaims(ctx.commonDir).claims, work, result.written);
-    }
+    if (entered.size) save(entered, result.written);
     return result;
   });
 }

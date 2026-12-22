@@ -542,3 +542,29 @@ describe("notes in list and show (0.6.0)", () => {
     assert.equal(closed.notes[0].state, "resolved");
   });
 });
+
+test("link refuses an empty or blank parent or target and writes nothing", (t) => {
+  const repo = makeRepo({
+    "dk-00000001": itemText({ parent: "dk-00000002" }),
+    "dk-00000002": itemText({ id: "dk-00000002", rank: "o" }),
+  });
+  t.after(repo.cleanup);
+  const before = readItem(repo.root, "dk-00000001");
+  const link = (...args) => runCli(["link", "dk-00000001", ...args, "--repo", repo.root]);
+  for (const args of [
+    ["--parent", ""],
+    ["--parent", "  "],
+    ["--parent="],
+    ["--parent", "", "--remove"],
+    ["--fixes", ""],
+    ["--blocked-by", " "],
+    ["--relates", ""],
+  ]) {
+    const r = link(...args);
+    assert.equal(r.status, 2, `${args.join("|")}: ${r.stdout}${r.stderr}`);
+    assert.match(r.stderr, /is empty/);
+  }
+  assert.equal(readItem(repo.root, "dk-00000001"), before);
+  assert.equal(link("--clear-parent").status, 0);
+  assert.match(readItem(repo.root, "dk-00000001"), /^parent:$/m);
+});

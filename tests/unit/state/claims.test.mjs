@@ -8,10 +8,20 @@ import {
   claimItem,
   claimsPath,
   readClaims,
+  readWork,
   releaseItem,
 } from "../../../src/state/claims/store.mjs";
 import { resolveRepo } from "../../../src/repository/context.mjs";
-import { ROOT, git, itemText, makeRepo, runCli, tempDir } from "../../helpers/repository.mjs";
+import {
+  ROOT,
+  git,
+  itemText,
+  makeRepo,
+  readItem,
+  runCli,
+  tempDir,
+} from "../../helpers/repository.mjs";
+import { WINDOWS, holdFile } from "../../helpers/hold.mjs";
 
 function setup(t) {
   const { dir, cleanup } = tempDir();
@@ -109,16 +119,6 @@ test("a claim whose worktree vanished expires on read and is dropped on the next
   claimItem(commonDir, "dk-2", { worktree: c });
 });
 
-test("a corrupt claims file is tolerated", (t) => {
-  const { commonDir, a } = setup(t);
-  fs.writeFileSync(claimsPath(commonDir), "{ not json");
-  assert.deepEqual(readClaims(commonDir), { claims: {}, expired: [] });
-  claimItem(commonDir, "dk-1", { worktree: a });
-  assert.deepEqual(Object.keys(readClaims(commonDir).claims), ["dk-1"]);
-  fs.writeFileSync(claimsPath(commonDir), JSON.stringify({ claims: [] }));
-  assert.deepEqual(readClaims(commonDir).claims, {});
-});
-
 test("parallel processes claiming distinct ids lose no update", { timeout: 120000 }, async (t) => {
   const { commonDir, a } = setup(t);
   const storeUrl = pathToFileURL(path.join(ROOT, "src", "state", "claims", "store.mjs")).href;
@@ -188,4 +188,74 @@ test("setting status done releases the claim", { timeout: 120000 }, (t) => {
   assert.equal(done.status, 0, done.stderr);
   assert.equal(done.json.data.claimReleased, true);
   assert.equal(readClaims(resolveRepo(root).commonDir).claims[id], undefined);
+});
+
+const windowsOnly = { skip: !WINDOWS && "needs Windows sharing rules", timeout: 60000 };
+
+/** Two claims on disk; returns the file and its bytes. */
+function seeded(t) {
+  const env = setup(t);
+  claimItem(env.commonDir, "dk-1", { worktree: env.a });
+  claimItem(env.commonDir, "dk-2", { worktree: env.a });
+  const file = claimsPath(env.commonDir);
+  return { ...env, file, before: fs.readFileSync(file, "utf8") };
+}
+
+test("a briefly unreadable claims file is retried, not read as empty", windowsOnly, async (t) => {
+  const { commonDir, a, file } = seeded(t);
+  const hold = await holdFile(file, { ms: 1500, share: "None" });
+  t.after(hold.release);
+  claimItem(commonDir, "dk-3", { worktree: a });
+  assert.deepEqual(Object.keys(readClaims(commonDir).claims), ["dk-1", "dk-2", "dk-3"]);
+});
+
+test("a claims file that stays unreadable fails writes, not reads", windowsOnly, async (t) => {
+  const { commonDir, a, file, before } = seeded(t);
+  const hold = await holdFile(file, { ms: 40000, share: "None" });
+  t.after(hold.release);
+  assert.throws(() => claimItem(commonDir, "dk-3", { worktree: a }), {
+    code: "DOCKET_LOCKED",
+    message: /docket-claims\.json.*nothing was written/,
+  });
+  assert.deepEqual(readClaims(commonDir), { claims: {}, expired: [] });
+  assert.deepEqual(readWork(commonDir), {});
+  await hold.release();
+  assert.equal(fs.readFileSync(file, "utf8"), before);
+});
+
+for (const [name, content] of [
+  ["unparseable", '{"version": 2, "claims": {'],
+  ["not an object", "[]\n"],
+]) {
+  test(`a claims file that is ${name} is refused and left untouched`, (t) => {
+    const { commonDir, a } = setup(t);
+    const file = claimsPath(commonDir);
+    fs.writeFileSync(file, content);
+    const refused = { code: "DOCKET_INVALID", message: /left untouched/ };
+    assert.throws(() => claimItem(commonDir, "dk-3", { worktree: a }), refused);
+    assert.throws(() => releaseItem(commonDir, "dk-3", { worktree: a }), refused);
+    assert.deepEqual(readClaims(commonDir), { claims: {}, expired: [] });
+    assert.equal(fs.readFileSync(file, "utf8"), content);
+  });
+}
+
+test("a broken claims file blocks claims and WIP but not other edits", (t) => {
+  const repo = makeRepo({ "dk-00000001": itemText() });
+  t.after(repo.cleanup);
+  const file = claimsPath(path.join(repo.root, ".git"));
+  fs.writeFileSync(file, "{");
+  const edit = runCli(["set", "dk-00000001", "--priority", "P1", "--repo", repo.root]);
+  assert.equal(edit.status, 0, edit.stderr);
+  const before = readItem(repo.root, "dk-00000001");
+  for (const args of [
+    ["claim", "dk-00000001"],
+    ["set", "dk-00000001", "--status", "wip"],
+  ]) {
+    const r = runCli([...args, "--repo", repo.root]);
+    assert.equal(r.status, 1, r.stderr);
+    assert.match(r.stderr, /left untouched/);
+  }
+  assert.equal(readItem(repo.root, "dk-00000001"), before);
+  assert.equal(fs.readFileSync(file, "utf8"), "{");
+  assert.equal(runCli(["show", "dk-00000001", "--repo", repo.root]).status, 0);
 });
