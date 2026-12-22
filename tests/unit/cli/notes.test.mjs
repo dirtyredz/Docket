@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { after, describe, test } from "node:test";
-import { itemText, makeRepo, readItem, runCli } from "../../helpers/repository.mjs";
+import { BLANK_INPUTS, itemText, makeRepo, readItem, runCli } from "../../helpers/repository.mjs";
 
 const A = "dk-aaaaaaaa";
 const REF = "2026-10-05T10:00:00.000Z";
@@ -111,6 +111,15 @@ describe("note add", () => {
     usage(dk(r, ["note", A, "--file", "-"], { input: "has\r\ncr\n" }));
     usage(dk(r, ["note", A, "--file", "-"], { input: Buffer.from([0x68, 0xff, 0xfe, 0x0a]) }));
     usage(dk(r, ["note", A, "--file", path.join(r.dir, "does-not-exist.txt")]));
+    assert.equal(readItem(r.root, A), before);
+  });
+
+  test("a note with only a BOM or blanks is refused", () => {
+    const r = repo();
+    const before = readItem(r.root, A);
+    for (const data of Object.values(BLANK_INPUTS)) {
+      assert.notEqual(dk(r, ["note", A, "--file", "-"], { input: data }).status, 0);
+    }
     assert.equal(readItem(r.root, A), before);
   });
 

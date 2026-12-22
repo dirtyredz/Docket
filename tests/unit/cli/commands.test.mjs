@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { after, describe, test } from "node:test";
 import { localDate } from "../../../src/core/identity/date.mjs";
-import { itemText, makeRepo, readItem, runCli } from "../../helpers/repository.mjs";
+import { BLANK_INPUTS, itemText, makeRepo, readItem, runCli } from "../../helpers/repository.mjs";
 
 const A = "dk-aaaaaaaa";
 const B = "dk-bbbbbbbb";
@@ -93,6 +93,89 @@ describe("add", () => {
     assert.deepEqual(d.blocked_by, [A, C]);
     assert.deepEqual(d.relates, [B, C]);
     assert.equal(runCli(["check", "--repo", r.root]).status, 0);
+  });
+});
+
+describe("add body input", () => {
+  const NEW = ["add", "--type", "bug", "--priority", "P1", "--title", "New"];
+  const run = (r, args, input) => runCli([...args, "--json", "--repo", r.root], { input });
+  const items = (r) => {
+    const dir = path.join(r.root, "docs", "items");
+    return fs.existsSync(dir) ? fs.readdirSync(dir) : [];
+  };
+  const inputFile = (r, data) => {
+    const f = path.join(r.dir, "input.txt");
+    fs.writeFileSync(f, data);
+    return f;
+  };
+  const refused = (out) => {
+    assert.notEqual(out.status, 0, out.stdout);
+    assert.equal(out.json.ok, false);
+    assert.match(out.json.error.message, /--allow-empty-body/);
+  };
+
+  for (const [name, data] of Object.entries(BLANK_INPUTS)) {
+    test(`blank --body-file is refused (stdin and file): ${name}`, () => {
+      const r = repo();
+      refused(run(r, [...NEW, "--body-file", "-"], data));
+      refused(run(r, [...NEW, "--body-file", inputFile(r, data)]));
+      assert.deepEqual(items(r), []);
+    });
+  }
+
+  test("a blank --body value is refused, including a wip add", () => {
+    const r = repo();
+    refused(run(r, [...NEW, "--body", ""]));
+    refused(run(r, [...NEW, "--body", " \t", "--status", "wip"]));
+    assert.deepEqual(items(r), []);
+  });
+
+  test("a batch with one blank body writes none of the entries", () => {
+    const r = repo();
+    const batch = JSON.stringify([
+      { type: "bug", priority: "P1", title: "One", body: "facts" },
+      { type: "bug", priority: "P1", title: "Two", body: " \n" },
+    ]);
+    const out = run(r, ["add", "--batch", "-"], batch);
+    refused(out);
+    assert.match(out.json.error.message, /batch\[1\]/);
+    assert.deepEqual(items(r), []);
+  });
+
+  test("--allow-empty-body allows a blank body on add and batch add", () => {
+    const r = repo();
+    const flag = "--allow-empty-body";
+    ok(run(r, [...NEW, "--body", "", flag]));
+    ok(run(r, [...NEW, "--body-file", "-", flag], "\n"));
+    const batch = JSON.stringify([{ type: "bug", priority: "P1", title: "B", body: "" }]);
+    ok(run(r, ["add", "--batch", "-", flag], batch));
+    assert.equal(items(r).length, 3);
+  });
+
+  test("add and batch add with no body argument still work", () => {
+    const r = repo();
+    ok(run(r, NEW));
+    const batch = JSON.stringify([{ type: "bug", priority: "P1", title: "B" }]);
+    ok(run(r, ["add", "--batch", "-"], batch));
+    assert.equal(items(r).length, 2);
+  });
+
+  test("invalid UTF-8 is refused instead of stored as replacement characters", () => {
+    const r = repo();
+    const bytes = Buffer.from([0x63, 0x61, 0x66, 0xe9, 0x0a]);
+    for (const file of ["-", inputFile(r, bytes)]) {
+      const out = run(r, [...NEW, "--body-file", file], bytes);
+      assert.notEqual(out.status, 0, out.stdout);
+      assert.match(out.json.error.message, /not valid UTF-8/);
+    }
+    assert.deepEqual(items(r), []);
+  });
+
+  test("a CRLF body with text is still accepted", () => {
+    const r = repo();
+    const { id } = ok(run(r, [...NEW, "--body-file", "-"], "\uFEFFline\r\ntwo\r\n"));
+    const text = readItem(r.root, id);
+    assert.ok(text.endsWith("# New\n\nline\ntwo\n"), JSON.stringify(text));
   });
 });
 

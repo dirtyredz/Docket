@@ -104,3 +104,13 @@ export function runCli(args, { cwd = ROOT, env = {}, input } = {}) {
 export function readItem(root, id) {
   return fs.readFileSync(path.join(root, "docs", "items", `${id}.md`), "utf8");
 }
+
+/** Body input that counts as blank: it must be refused unless the caller opts out. */
+export const BLANK_INPUTS = {
+  empty: "",
+  "blank line": "\n",
+  "spaces and tabs": "  \t \n\t\n",
+  CRLF: "\r\n  \r\n",
+  "BOM only": "\uFEFF",
+  "BOM and newline": "\uFEFF\n",
+};

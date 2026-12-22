@@ -34,7 +34,7 @@ in `docs/items/`; this page does not duplicate them. Milestones are in `ROADMAP.
 | 0.5.0: `set`/`link --expect` also guard no-ops (scalar `--expect`)                                 | M4c       | built   |
 | 0.6.0: item body is facts; optional final `## Notes` (untrusted discussion, check group 10)        | M6        | built   |
 | 0.6.0: `note <id> "text"` (or `--file`, `--author`), `note resolve <id> <ref>`                     | M6        | built   |
-| 0.6.0: `set --body-file` replaces the body (`--expect` required; Notes kept)                       | M6        | built   |
+| 0.6.0: `set --body-file` replaces body (`--expect`; Notes kept; blank needs `--allow-empty-body`)  | M6        | built   |
 | 0.6.0: `list --notes open`, `show` facts/notes sections, JSON body, notes, openNoteCount           | M6        | built   |
 | 0.6.0: index v2 (open-note count only); `--all --notes open` covers closed items                   | M6        | built   |
 | 0.6.0: managed, versioned agent snippet in AGENTS.md; in-place upgrade                             | M6        | built   |

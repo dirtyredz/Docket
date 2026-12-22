@@ -24,7 +24,7 @@ scans, locks, Git subprocesses): call them off any latency-sensitive thread.
 | `docket/items/detail`                   | `readItem(ctx, id, {records, claims})` → `{data, content}`                                                                |
 | `docket/items/relations`                | `relationsView(ctx, id, {records, claims, detail?})`                                                                      |
 | `docket/items/set`                      | `setItem(ctx, id, changes, {today, expect?, claims})` → `{data, warnings}`                                                |
-| `docket/items/body`                     | `replaceBody(ctx, id, body, {expect})` → `{id, noop, revision}`                                                           |
+| `docket/items/body`                     | `replaceBody(ctx, id, body, {expect, allowEmptyBody?})` → `{id, noop, revision}`                                          |
 | `docket/items/notes`                    | `addNote(ctx, id, {text, author}, {expect?})`, `resolveNote(ctx, id, ref, {expect?})`                                     |
 | `docket/items/link`                     | `linkItem(ctx, id, change, {expect?, expectRevisions?})`                                                                  |
 | `docket/claims`                         | `readClaims(commonDir)`, `releaseItem`, `workClaims` (opaque; pass it as `claims`)                                        |

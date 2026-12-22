@@ -17,10 +17,10 @@ export function readInput(file, what) {
   }
 }
 
-/** Like readInput, but also rejects CR characters (blank input is left to the caller's blank rule). */
+/** Like readInput, but also rejects CR characters. */
 export function readStrictInput(file, what) {
   const text = readInput(file, what);
-  if (text.includes("\r") && text.trim() !== "") {
+  if (text.includes("\r")) {
     throw usageError(`${what} contains CR characters (use LF line endings)`);
   }
   return text;

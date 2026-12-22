@@ -87,7 +87,7 @@ configPath}`; only `resolveRepo`/`contextAtRoot` add `gitDir`, and nothing in co
   shaped like a note header (`### <ref> · open|resolved · owner|agent`) is an error, and inside Notes any `#`/`##`
   heading is. Fence or escape literal examples.
 - **`--body-file` is exactly the text after the H1.** Start it with a blank line to keep one under the title; edit
-  from `bodySource`, not `body`. It rejects CR, invalid UTF-8 and `## Notes`, and `--expect` is required.
+  from `bodySource`, not `body`. It rejects CR, bad UTF-8, `## Notes` and blank (`--allow-empty-body`); `--expect` is required.
 - **Settling a note is two writes.** Save the facts (`set --body-file --expect`), then resolve with the returned
   revision. An interrupted run leaves the note open; resolve copies nothing into the body.
 - **Customised snippets are not upgraded.** A `## Work items (Docket)` section or a marked block that was edited (any

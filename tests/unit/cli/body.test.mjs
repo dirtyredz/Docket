@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { after, describe, test } from "node:test";
-import { itemText, makeRepo, readItem, runCli } from "../../helpers/repository.mjs";
+import { BLANK_INPUTS, itemText, makeRepo, readItem, runCli } from "../../helpers/repository.mjs";
 
 const A = "dk-aaaaaaaa";
 const REF = "2026-10-05T10:00:00.000Z";
@@ -62,6 +62,24 @@ describe("set --body-file", () => {
     assert.equal(show.body.trim(), "");
     assert.equal(show.openNoteCount, 1);
   });
+
+  for (const [name, data] of Object.entries(BLANK_INPUTS)) {
+    test(`blank input is refused and nothing is written (stdin and file): ${name}`, () => {
+      const r = repo(WITH_NOTES);
+      const before = readItem(r.root, A);
+      const expect = rev(r);
+      const f = path.join(r.dir, "blank.md");
+      fs.writeFileSync(f, data);
+      for (const out of [
+        setBody(r, data, ["--expect", expect]),
+        dk(r, ["set", A, "--body-file", f, "--expect", expect]),
+      ]) {
+        assert.notEqual(out.status, 0, out.stdout);
+        assert.match(out.json.error.message, /--allow-empty-body/);
+      }
+      assert.equal(readItem(r.root, A), before);
+    });
+  }
 
   test("an unchanged body is a no-op with the current revision", () => {
     const r = repo(WITH_NOTES);
