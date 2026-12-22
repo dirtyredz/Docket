@@ -291,11 +291,13 @@ test("a destination held open for 2 s is written once released", windowsOnly, as
 
 test("a destination held past the budget fails cleanly from the CLI", windowsOnly, async (t) => {
   const repo = makeRepo({ "dk-00000001": itemText() });
-  t.after(repo.cleanup);
   const items = path.join(repo.root, "docs", "items");
   const before = readItem(repo.root, "dk-00000001");
   const hold = await holdFile(path.join(items, "dk-00000001.md"), { ms: 40000 });
-  t.after(hold.release);
+  t.after(async () => {
+    await hold.release();
+    repo.cleanup();
+  });
   const r = runCli(["set", "dk-00000001", "--priority", "P1", "--repo", repo.root]);
   assert.equal(r.status, 3, r.stderr);
   assert.match(r.stderr, /dk-00000001\.md.*nothing was written/);

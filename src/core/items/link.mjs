@@ -1,9 +1,24 @@
 // `link`: set or clear the scalar parent and add or remove list relations. `relates` is symmetric in
 // queries but stored once: adding A relates B when B already relates A is a no-op, and removing it
 // edits whichever file holds it.
+import { CODES, docketError } from "../errors.mjs";
 import { LIST_KEYS } from "../format/schema.mjs";
 import { assertRevision, assertRevisions, selectedExpectation } from "./revisions.mjs";
 import { editableRecord, mutateStore, withWritten } from "./transaction.mjs";
+
+/** An empty target (say, an unset shell variable) must never read as "clear" or as a target. */
+function refuseBlankTargets(change) {
+  const given = [["parent", change.parent]];
+  for (const key of LIST_KEYS) for (const target of change[key] ?? []) given.push([key, target]);
+  for (const [key, target] of given) {
+    if (target === undefined || String(target ?? "").trim()) continue;
+    const hint = key === "parent" ? " (use --clear-parent to detach)" : "";
+    throw docketError(
+      CODES.USAGE,
+      `the ${key.replace("_", "-")} id is empty${hint}; nothing written`,
+    );
+  }
+}
 
 /**
  * Plan a link. change: {parent?, clearParent?, remove?, fixes?, blocked_by?, relates?} where the list
@@ -16,6 +31,7 @@ import { editableRecord, mutateStore, withWritten } from "./transaction.mjs";
  * read inside the lock (the CLI behaviour).
  */
 export function planLink({ byId }, id, change, { expect, expectRevisions } = {}) {
+  refuseBlankTargets(change);
   const rec = editableRecord(byId, id);
   const expected = selectedExpectation(id, expect, expectRevisions);
   assertRevision(rec, expected);

@@ -4,12 +4,13 @@
 // (item -> worktree/branch) outlive claims, and v1 files read their claims as legacy work. Pure
 // persistence: locked envelope reads and writes, with no item imports or item-mutation callbacks
 // (work.mjs composes them with item operations); imports only the core/errors.mjs leaf. Never
-// committed.
+// committed. Only a missing file is empty: writers refuse one they cannot read or parse (a write would
+// drop what it holds), while the exported read-only views treat it as empty.
 import fs from "node:fs";
 import path from "node:path";
 import { CODES, docketError } from "../../core/errors.mjs";
 import { samePath, toSlash } from "../../repository/paths.mjs";
-import { atomicWrite } from "../../storage/atomic-write.mjs";
+import { atomicWrite, isTransient, withRetry } from "../../storage/atomic-write.mjs";
 import { withLock } from "../../storage/lock.mjs";
 
 const FILE = "docket-claims.json";
@@ -17,30 +18,72 @@ const FILE = "docket-claims.json";
 export const claimsPath = (commonDir) => path.join(commonDir, FILE);
 const lockPath = (commonDir) => path.join(commonDir, `${FILE}.lock`);
 
+const isObject = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
+
+/** The stored envelope, {} when there is no file. Throws rather than guess at anything else. */
 function readRaw(commonDir) {
+  const file = claimsPath(commonDir);
+  const refuse = (code, why) => docketError(code, `claims: ${why}; nothing was written`, { file });
+  let text;
   try {
-    const data = JSON.parse(fs.readFileSync(claimsPath(commonDir), "utf8"));
-    return data && typeof data === "object" ? data : {};
+    text = withRetry(() => fs.readFileSync(file, "utf8"));
   } catch (err) {
     if (err.code === "ENOENT") return {};
-    // A corrupt claims file loses only advisory data; start over rather than block work.
-    return {};
+    const code = isTransient(err) ? CODES.LOCKED : CODES.INVALID;
+    throw refuse(code, `cannot read ${file} (${err.code})`);
   }
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    /* refused below */
+  }
+  const sections = [data, data?.claims ?? {}, data?.work ?? {}];
+  if (!sections.every(isObject)) {
+    throw refuse(CODES.INVALID, `${file} is damaged and left untouched (repair or delete it)`);
+  }
+  return data;
 }
 
-/** Live claims (expired ones filtered out) plus the IDs that expired. */
-export function readClaims(commonDir, { exists = fs.existsSync } = {}) {
+function liveClaims(raw, exists = fs.existsSync) {
   const claims = {};
   const expired = [];
-  for (const [id, c] of Object.entries(readRaw(commonDir).claims ?? {})) {
+  for (const [id, c] of Object.entries(raw.claims ?? {})) {
     if (c && typeof c.worktree === "string" && exists(c.worktree)) claims[id] = c;
     else expired.push(id);
   }
   return { claims, expired };
 }
 
+const workOf = (raw) => raw.work ?? (raw.version === 1 ? raw.claims : {}) ?? {};
+
+/** For read-only views: an unreadable or damaged file shows as empty instead of failing. */
+function tolerantRaw(commonDir) {
+  try {
+    return readRaw(commonDir);
+  } catch {
+    return {};
+  }
+}
+
+/** Live claims (expired ones filtered out) plus the IDs that expired. Read-only: never write from it. */
+export function readClaims(commonDir, { exists } = {}) {
+  return liveClaims(tolerantRaw(commonDir), exists);
+}
+
+/** Retained work evidence, independent of claim lifetime. Read-only: never write from it. */
+export function readWork(commonDir) {
+  return workOf(tolerantRaw(commonDir));
+}
+
+/** Both sections for a read-modify-write; throws when the file cannot be trusted. */
+export function loadEnvelope(commonDir) {
+  const raw = readRaw(commonDir);
+  return { ...liveClaims(raw), work: workOf(raw) };
+}
+
 /** Replace the envelope; callers hold the claims lock (withWorkLock). */
-export function write(commonDir, claims, work = readWork(commonDir)) {
+export function write(commonDir, claims, work) {
   const sorted = Object.fromEntries(Object.entries(claims).sort(([a], [b]) => (a < b ? -1 : 1)));
   atomicWrite(
     claimsPath(commonDir),
@@ -81,18 +124,11 @@ export function buildClaim(
 /** Claim `id` for `worktree` under the lock. Returns {claim, previous}. */
 export function claimItem(commonDir, id, options) {
   return withLock(lockPath(commonDir), () => {
-    const { claims } = readClaims(commonDir);
+    const { claims, work } = loadEnvelope(commonDir);
     const result = buildClaim(claims, id, options);
-    write(commonDir, claims);
+    write(commonDir, claims, work);
     return result;
   });
-}
-
-/** Retained evidence is independent of advisory claim lifetime. Legacy claims remain usable. */
-export function readWork(commonDir) {
-  const raw = readRaw(commonDir);
-  const work = raw.work ?? (raw.version === 1 ? raw.claims : {}) ?? {};
-  return work && typeof work === "object" && !Array.isArray(work) ? work : {};
 }
 
 /** Record `binding` as the retained work evidence for each of `ids`. */
@@ -102,7 +138,7 @@ export function recordBinding(work, ids, binding) {
 
 /** Common-dir before item lock: serialize binding changes with release and takeover. */
 export function withWorkLock(commonDir, run) {
-  return withLock(lockPath(commonDir), () => run(readWork(commonDir)));
+  return withLock(lockPath(commonDir), run);
 }
 
 /**
@@ -111,15 +147,15 @@ export function withWorkLock(commonDir, run) {
  */
 export function releaseItem(commonDir, id, { worktree, force = false }) {
   return withLock(lockPath(commonDir), () => {
-    const { claims, expired } = readClaims(commonDir);
+    const { claims, expired, work } = loadEnvelope(commonDir);
     const claim = claims[id] ?? null;
     if (!claim) {
-      if (expired.length) write(commonDir, claims);
+      if (expired.length) write(commonDir, claims, work);
       return { released: false, claim: null };
     }
     if (!force && !samePath(claim.worktree, worktree)) throw claimedError(id, claim);
     delete claims[id];
-    write(commonDir, claims);
+    write(commonDir, claims, work);
     return { released: true, claim };
   });
 }

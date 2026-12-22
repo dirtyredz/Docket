@@ -119,16 +119,6 @@ test("a claim whose worktree vanished expires on read and is dropped on the next
   claimItem(commonDir, "dk-2", { worktree: c });
 });
 
-test("a corrupt claims file is tolerated", (t) => {
-  const { commonDir, a } = setup(t);
-  fs.writeFileSync(claimsPath(commonDir), "{ not json");
-  assert.deepEqual(readClaims(commonDir), { claims: {}, expired: [] });
-  claimItem(commonDir, "dk-1", { worktree: a });
-  assert.deepEqual(Object.keys(readClaims(commonDir).claims), ["dk-1"]);
-  fs.writeFileSync(claimsPath(commonDir), JSON.stringify({ claims: [] }));
-  assert.deepEqual(readClaims(commonDir).claims, {});
-});
-
 test("parallel processes claiming distinct ids lose no update", { timeout: 120000 }, async (t) => {
   const { commonDir, a } = setup(t);
   const storeUrl = pathToFileURL(path.join(ROOT, "src", "state", "claims", "store.mjs")).href;

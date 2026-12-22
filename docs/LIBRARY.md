@@ -96,7 +96,8 @@ The `docket/claims` facade additionally exports `workClaims`, an opaque binding-
 (its shape is private). Pass it as `claims` to `setItem` and the readers: entering WIP then records the current
 branch and canonical checkout in the common-dir store. Existing `releaseItem` and `readClaims`
 contracts are unchanged; releasing or expiring a claim retains its work evidence. Activity and
-worktree release are CLI-only interfaces.
+worktree release are CLI-only interfaces. `readClaims` shows an unreadable or damaged claims file as empty
+(after up to about 5 s of retries); `releaseItem` and claim-recording writes refuse it and change nothing.
 
 `revision` is a hash of an item file's exact bytes. Each mutation takes the item lock, re-reads every item,
 checks preconditions, validates the result (a change that would introduce a validation error is
@@ -122,6 +123,7 @@ revision}]}`. With `expectRevisions` (send `relationsView(...).revisions`): the 
   is `DOCKET_USAGE`, a stale one `DOCKET_CONFLICT`, and every check runs before the first write. Entries
   for files the edit does not rewrite are ignored. Without the map (the CLI), holders are written at the
   revision just read inside the lock.
+- An empty or blank id in a `linkItem` change is `DOCKET_USAGE`; detach a parent with `clearParent`.
 - **Partial writes.** A relation edit that rewrites two files writes each atomically, not both as one
   transaction. If a later write fails after an earlier one landed, the error is rethrown with
   `partial: true` and `written` (the files already replaced): treat the outcome as uncertain and re-read

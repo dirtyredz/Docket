@@ -1,6 +1,7 @@
 // Durable replacement: temp file in the same directory, fsync, then rename (or hard-link for create-only).
 // Windows can refuse a rename or link transiently while an editor, indexer or antivirus holds the
-// destination open, so those steps retry with backoff before giving up. The temp file never survives.
+// destination open, so those steps retry with backoff (about 5 s in all) before giving up with DOCKET_LOCKED. The temp file never
+// survives. Keep the budget far below the lock's staleMs (lock.mjs), since writers retry while locked.
 import { CODES, docketError } from "../core/errors.mjs";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
@@ -12,16 +13,25 @@ export function sleepSync(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
-/** Run fn, retrying transient Windows file errors with linear backoff. */
-export function withRetry(fn, { attempts = 8, delayMs = 15 } = {}) {
+/** Run fn, retrying transient Windows file errors with capped doubling backoff (about 5 s by default). */
+export function withRetry(fn, { attempts = 24, delayMs = 15, maxDelayMs = 250 } = {}) {
   for (let i = 1; ; i++) {
     try {
       return fn();
     } catch (err) {
       if (!TRANSIENT.has(err.code) || i >= attempts) throw err;
-      sleepSync(delayMs * i);
+      sleepSync(Math.min(maxDelayMs, delayMs * 2 ** (i - 1)));
     }
   }
+}
+
+export const isTransient = (err) => TRANSIENT.has(err.code);
+
+/** The clear form of a retry budget that ran out; other errors pass through. */
+function busy(err, target) {
+  if (!isTransient(err)) return err;
+  const message = `cannot write ${target}: it is held open or access is denied (${err.code}); nothing was written to it`;
+  return Object.assign(docketError(CODES.LOCKED, message), { cause: err });
 }
 
 const defaultOps = {
@@ -56,10 +66,14 @@ export function atomicWrite(target, data, { createOnly = false, ops = defaultOps
         if (err.code === "EEXIST") {
           throw docketError(CODES.EXISTS, `refusing to overwrite existing ${target}`);
         }
-        throw err;
+        throw busy(err, target);
       }
     } else {
-      withRetry(() => ops.rename(tmp, target), retry);
+      try {
+        withRetry(() => ops.rename(tmp, target), retry);
+      } catch (err) {
+        throw busy(err, target);
+      }
     }
   } finally {
     // After a rename the temp name is gone; after a link (or any failure) it must be removed.
