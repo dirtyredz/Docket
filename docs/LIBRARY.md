@@ -108,8 +108,9 @@ elsewhere (omitting it skips the check: a UI should always send it).
 title?, type?, area?, placement?}` (`title` rewrites only the H1) → `{data: {id, changed, fields, completed,
 revision, noop, claimReleased?}, warnings}`. Completing an item releases its claim; a failed release is
   a warning, never a failed save.
-- `replaceBody(ctx, id, body, {expect})` replaces exactly the facts text after the H1 → `{id, noop,
-revision}`.
+- `replaceBody(ctx, id, body, {expect, allowEmptyBody?})` replaces exactly the facts text after the H1 → `{id, noop,
+revision}`. A new body that is empty or only whitespace is `DOCKET_INVALID` (`details.field: "body"`) unless
+  `allowEmptyBody` is true.
 - `addNote(ctx, id, {text, author}, {expect})` → `{id, ref, author, state: "open", noop, revision}`.
   `author` is `owner` or `agent` (default `owner`; set it explicitly). `resolveNote(ctx, id, ref, {expect})`
   → `{id, ref, state, noop, revision}`. Resolving copies nothing into the facts.

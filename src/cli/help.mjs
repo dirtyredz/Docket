@@ -38,6 +38,8 @@ Validate every item. Errors exit 1; warnings print. --ref checks a Git revision 
 
 Create an item; the ID and rank are assigned. Prints "<id>  <title>" (--json: the full created item).
   --body TEXT | --body-file F   body text; --body-file - reads stdin
+  --allow-empty-body   accept a supplied body that is empty or only whitespace (otherwise refused,
+              also for a batch entry's body; leave the body out to create an item without one)
   --area A  --status S  --parent ID
   --fixes ID  --blocked-by ID  --relates ID   (repeatable)
   --batch F   create many from a JSON array of {type, priority, status?, title, body?, area?, created?, since?}
@@ -46,12 +48,13 @@ Create an item; the ID and rank are assigned. Prints "<id>  <title>" (--json: th
 ${VALUES}`,
   set: `Usage: docket set <id> [--status S] [--priority P] [--type T] [--area A]
                    [--title T] [--before ID | --after ID | --top | --bottom] [--expect REV]
-       docket set <id> --body-file <F|-> --expect REV
+       docket set <id> --body-file <F|-> --expect REV [--allow-empty-body]
 
 Change fields or reorder. A real status change resets since to today.
 --title rewrites only the H1 (one non-empty line); body, Notes and frontmatter are untouched.
 --body-file replaces the facts body: exactly the text after the H1 line (start it with a blank line to
-keep one under the title; empty clears it). It needs --expect (the revision from show --json), takes no
+keep one under the title). Empty or whitespace-only input is refused unless --allow-empty-body, which
+clears the body. It needs --expect (the revision from show --json), takes no
 other field flags, keeps title, frontmatter and Notes byte for byte, and rejects CR, invalid UTF-8 and
 any \`## Notes\` section.
 ${VALUES}`,

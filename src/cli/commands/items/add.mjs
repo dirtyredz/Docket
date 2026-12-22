@@ -5,10 +5,10 @@ import { parseBatch, planAddBatch } from "../../../core/items/batch.mjs";
 import { mutateWorkStore as mutateStore } from "../../../state/claims/work.mjs";
 import { many, parseCommand, usageError } from "../../args.mjs";
 import { readInput } from "../../input.mjs";
-import { flagNamed, repeat, repoOf, str } from "./options.mjs";
+import { bool, flagNamed, repeat, repoOf, str } from "./options.mjs";
 
 function readBody(args) {
-  if (args["body-file"] === undefined) return args.body ?? "";
+  if (args["body-file"] === undefined) return args.body;
   if (args.body !== undefined) throw usageError("use --body or --body-file, not both");
   return readInput(args["body-file"], "body");
 }
@@ -30,7 +30,7 @@ async function addBatch(args, io) {
   const inputs = parseBatch(readInput(args.batch, "batch"));
   const ctx = repoOf(args, io);
   const { value, written } = mutateStore(ctx, (s) =>
-    planAddBatch(s, inputs, { today: localDate() }),
+    planAddBatch(s, inputs, { today: localDate(), allowEmptyBody: args["allow-empty-body"] }),
   );
   const items = value.map((v, i) => created(v, written[i].revision));
   return {
@@ -54,6 +54,7 @@ export async function add(argv, io) {
       "blocked-by": repeat,
       relates: repeat,
       batch: str,
+      "allow-empty-body": bool,
     },
   });
   if (args.batch !== undefined) return addBatch(args, io);
@@ -72,7 +73,9 @@ export async function add(argv, io) {
   };
   const ctx = repoOf(args, io);
   const { value, written } = flagNamed(() =>
-    mutateStore(ctx, (s) => planAdd(s, input, { today: localDate() })),
+    mutateStore(ctx, (s) =>
+      planAdd(s, input, { today: localDate(), allowEmptyBody: args["allow-empty-body"] }),
+    ),
   );
   return {
     data: created(value, written[0].revision),

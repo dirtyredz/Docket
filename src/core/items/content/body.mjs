@@ -5,16 +5,17 @@ import { CODES, docketError } from "../../errors.mjs";
 import { contentView } from "../../format/content.mjs";
 import { withBody } from "../../format/content-edit.mjs";
 import { assertRevision } from "../revisions.mjs";
+import { assertBodyNotBlank } from "./blank.mjs";
 import { editableContent, mutateStore, withWritten } from "../transaction.mjs";
 import { contentWrite, verifyEdit } from "./write.mjs";
 
 const invalid = (message) => docketError(CODES.INVALID, message);
 
 /**
- * Plan a body replacement. body: the exact new source after the H1 (empty clears the facts).
- * options: {expect} (required). value: {id, noop, revision}.
+ * Plan a body replacement. body: the exact new source after the H1 (blank is refused
+ * unless allowEmptyBody, which clears the facts). options: {expect (required), allowEmptyBody?}. value: {id, noop, revision}.
  */
-export function planBodyReplace({ byId }, id, body, { expect }) {
+export function planBodyReplace({ byId }, id, body, { expect, allowEmptyBody }) {
   if (expect === undefined || expect === null || expect === "") {
     throw docketError(
       CODES.USAGE,
@@ -24,11 +25,12 @@ export function planBodyReplace({ byId }, id, body, { expect }) {
   const rec = editableContent(byId, id);
   assertRevision(rec, expect);
   if (typeof body !== "string") throw invalid("body must be a string");
-  if (body.includes("\r")) throw invalid("body contains CR characters (use LF line endings)");
   const current = contentView(rec.rest, rec.content);
   if (body === current.bodySource) {
     return { writes: [], value: { id, noop: true, revision: rec.revision } };
   }
+  assertBodyNotBlank(body, allowEmptyBody);
+  if (body.includes("\r")) throw invalid("body contains CR characters (use LF line endings)");
   const { titleEnd, bodyEnd, notes } = rec.content;
   const rest = withBody(rec.rest, rec.content, body);
   verifyEdit(
@@ -47,6 +49,6 @@ export function planBodyReplace({ byId }, id, body, { expect }) {
 }
 
 /** Replace a body. Returns {id, noop, revision} (the current revision on a no-op). */
-export function replaceBody(ctx, id, body, { expect } = {}) {
-  return withWritten(mutateStore(ctx, (s) => planBodyReplace(s, id, body, { expect })));
+export function replaceBody(ctx, id, body, options = {}) {
+  return withWritten(mutateStore(ctx, (s) => planBodyReplace(s, id, body, options)));
 }

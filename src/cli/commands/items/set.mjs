@@ -28,7 +28,10 @@ function setBody(args, io, id) {
     throw usageError("--body-file needs --expect <revision> (from dk show --json)");
   }
   const body = readStrictInput(args["body-file"], "body");
-  const data = replaceBody(repoOf(args, io), id, body, { expect: args.expect });
+  const data = replaceBody(repoOf(args, io), id, body, {
+    expect: args.expect,
+    allowEmptyBody: args["allow-empty-body"],
+  });
   return { data, text: data.noop ? `${id}: no change` : `${id}: body` };
 }
 
@@ -47,6 +50,7 @@ export async function set(argv, io) {
       bottom: bool,
       expect: str,
       "body-file": str,
+      "allow-empty-body": bool,
     },
   });
   const id = requirePositional(args, "id");

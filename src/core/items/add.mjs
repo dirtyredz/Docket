@@ -4,6 +4,7 @@ import { cleanTitle, newItemRest } from "../format/content-edit.mjs";
 import { allocateId } from "../identity/id.mjs";
 import { rankAtEnd } from "../identity/rank.mjs";
 import { assertCloseable } from "./closing/outcome.mjs";
+import { assertBodyNotBlank } from "./content/blank.mjs";
 
 const unique = (list = []) => [...new Set(list)];
 
@@ -16,8 +17,9 @@ export function bandRanks(records, priority, exceptId = null) {
 
 /**
  * Plan an add. input: {type, priority, title, body?, area?, status?, parent?, fixes?, blocked_by?,
- * relates?}. Always dated today: created/since in input are ignored; historical dates are batch-only
- * policy (batch.mjs). ctx: {today, random?}. Returns a transaction plan result.
+ * relates?}. A supplied body must not be blank
+ * unless ctx.allowEmptyBody (omit body for none). Always dated today: created/since in input are ignored; historical dates are batch-only
+ * policy (batch.mjs). ctx: {today, random?, allowEmptyBody?}. Returns a transaction plan result.
  */
 export function planAdd(store, input, ctx) {
   const { write, value } = planAddOne(store, input, ctx, { created: ctx.today, since: ctx.today });
@@ -28,10 +30,11 @@ export function planAdd(store, input, ctx) {
  * Internal seam: plan one add with already-validated dates {created, since}. Only add.mjs (today) and
  * batch.mjs (after withDates) call it. Returns {write, value}; planAdd wraps it, batch collects many.
  */
-export function planAddOne({ records }, input, { random }, dates) {
+export function planAddOne({ records }, input, { random, allowEmptyBody }, dates) {
   assertEnum("type", input.type);
   assertEnum("priority", input.priority);
   if (input.status !== undefined) assertEnum("status", input.status);
+  if (input.body !== undefined) assertBodyNotBlank(input.body, allowEmptyBody);
   const title = cleanTitle(input.title);
   const taken = new Set(records.map((r) => r.id));
   const id = allocateId({ taken: (x) => taken.has(x), random });

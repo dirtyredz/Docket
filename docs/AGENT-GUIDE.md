@@ -34,6 +34,8 @@ them. Every command takes `--repo <path>` and `--json` (one JSON document on std
   one under the title. It requires `--expect`, takes no other field flags, and rejects CR, invalid UTF-8 and
   any `## Notes` section. Start from `bodySource` (the exact stored text), not `body` (the display text),
   for a faithful round trip.
+- An empty or whitespace-only body is refused (`set --body-file`, `add --body`/`--body-file`, a batch `body`),
+  so a failed pipeline cannot wipe the facts. Only when you mean it, pass `--allow-empty-body`.
 - A line starting with `#` inside note text must be fenced or escaped.
 
 ## Writing

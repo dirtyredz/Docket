@@ -55,7 +55,7 @@ describe("replaceBody", () => {
   test("an empty body clears the facts and leaves Notes intact", () => {
     const { r, ctx } = setup();
     const before = fileOf(r.root, A);
-    replace(ctx, "");
+    replace(ctx, "", { expect: rev(ctx), allowEmptyBody: true });
     const after = fileOf(r.root, A);
     assert.equal(split(after).tail, split(before).tail);
     assert.ok(after.includes("# A\n\n## Notes\n"));

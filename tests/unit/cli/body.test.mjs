@@ -50,9 +50,9 @@ describe("set --body-file", () => {
     assert.ok(readItem(r.root, A).endsWith("# Title\n\nFrom a file.\n"));
   });
 
-  test("empty input clears the body but keeps the Notes", () => {
+  test("empty input with --allow-empty-body clears the body but keeps the Notes", () => {
     const r = repo(WITH_NOTES);
-    const out = setBody(r, "");
+    const out = setBody(r, "", ["--expect", rev(r), "--allow-empty-body"]);
     assert.equal(out.status, 0, out.stdout + out.stderr);
     const text = readItem(r.root, A);
     assert.ok(text.includes("# Title\n"));
