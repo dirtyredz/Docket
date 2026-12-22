@@ -29,6 +29,17 @@ const split = (text) => ({
 });
 
 describe("replaceBody", () => {
+  test("refuses a blank body unless allowEmptyBody, leaving the file byte-identical", () => {
+    const { r, ctx } = setup();
+    const before = fileOf(r.root, A);
+    for (const blank of ["", "\n", " \t\r\n", "\uFEFF"]) {
+      assert.throws(() => replace(ctx, blank), { code: "DOCKET_INVALID", message: /empty/ });
+    }
+    assert.equal(fileOf(r.root, A), before);
+    replace(ctx, "", { expect: rev(ctx), allowEmptyBody: true });
+    assert.ok(!fileOf(r.root, A).includes("Old facts"));
+  });
+
   test("keeps frontmatter, the H1 line and the Notes suffix byte for byte", () => {
     const { r, ctx } = setup();
     const before = fileOf(r.root, A);
