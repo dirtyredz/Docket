@@ -82,7 +82,7 @@ integration/init  -->  repository, storage, integration/gate (install)
 - `tests/` — suite folders only; unit suites live under `tests/unit/`
 - `tests/unit/` — unit suites, one folder per area: format, core, storage, repository, state (claims, index; `registry/` beside them), cli
 - `tests/integration/`, `tests/packaging/` — real-push suites and installed-tarball acceptance: CLI (`cli.test.mjs`) and library exports (`library.test.mjs`)
-- `tests/helpers/` — disposable-repo, registry/checkout, clock and gate support
+- `tests/helpers/` — disposable-repo, registry/checkout, clock and gate support, Windows file-hold fixture
 - `tests/fixtures/` — bounded fixtures: hooks (baseline template and the vendored CI snapshot of the harness template, ADR-31)
 - `scripts/release/` — owner-run release scripts (ADR-31): `cut.ps1`, `publish.ps1`, `install.ps1`, shared `docket-release.ps1`, `owner-run.ps1` (verbatim harness template copy) and `release-scripts.test.ps1` (`npm run test:scripts`)
 - `.github/workflows/` — `ci.yml` (push and PR to main, also the release gate) and `release.yml` (`v*` tag to a draft release); no other workflows

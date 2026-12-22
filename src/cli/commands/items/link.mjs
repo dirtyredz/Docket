@@ -37,7 +37,13 @@ export async function link(argv, io) {
     );
   }
   const ctx = repoOf(args, io);
-  const data = linkItem(ctx, id, change, { expect: args.expect });
+  let data;
+  try {
+    data = linkItem(ctx, id, change, { expect: args.expect });
+  } catch (err) {
+    if (err.details?.field === "parent") err.message += " (use --clear-parent to detach)";
+    throw err;
+  }
   const text = data.changes.length
     ? data.changes
         .map(

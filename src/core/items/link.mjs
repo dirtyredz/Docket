@@ -12,11 +12,8 @@ function refuseBlankTargets(change) {
   for (const key of LIST_KEYS) for (const target of change[key] ?? []) given.push([key, target]);
   for (const [key, target] of given) {
     if (target === undefined || String(target ?? "").trim()) continue;
-    const hint = key === "parent" ? " (use --clear-parent to detach)" : "";
-    throw docketError(
-      CODES.USAGE,
-      `the ${key.replace("_", "-")} id is empty${hint}; nothing written`,
-    );
+    const message = `the ${key.replace("_", "-")} id is empty; nothing written`;
+    throw docketError(CODES.USAGE, message, { field: key });
   }
 }
 
