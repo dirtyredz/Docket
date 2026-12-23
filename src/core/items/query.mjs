@@ -3,6 +3,7 @@ import { CODES, docketError } from "../errors.mjs";
 import { CLOSED_STATUSES, ENUMS } from "../format/schema.mjs";
 
 const PRIORITY_INDEX = Object.fromEntries(ENUMS.priority.map((p, i) => [p, i]));
+const OPEN_STATUSES = ENUMS.status.filter((s) => !CLOSED_STATUSES.includes(s));
 const bytewise = (a = "", b = "") => (a < b ? -1 : a > b ? 1 : 0);
 
 /** Priority, then bytewise rank, then ID: duplicate ranks still display deterministically. */
@@ -29,7 +30,7 @@ export function listItems(records, filters = {}) {
   const valid = records.filter((r) => r.fields && r.errors.length === 0);
   const statusById = new Map(valid.map((r) => [r.id, r.fields.status]));
   const statusOf = (id) => statusById.get(id);
-  const statuses = filters.status?.length ? filters.status : filters.all ? null : ["todo", "wip"];
+  const statuses = filters.status?.length ? filters.status : filters.all ? null : OPEN_STATUSES;
   const matches = valid.filter((r) => {
     const f = r.fields;
     if (statuses && !statuses.includes(f.status)) return false;

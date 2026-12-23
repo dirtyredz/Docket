@@ -1,3 +1,5 @@
+> Amended 2026-12-23 (dk-a06936fe): status `verify` (shipped, awaiting an owner or installed-app check before done) sits between `wip` and `done`. It is open (still blocks dependents); entering it releases the claim.
+>
 > Amended 2026-10-05 (0.6.0): the body is authoritative facts; an optional final `## Notes` section holds untrusted discussion notes (grammar under "Notes", check group 10). ADR-16's free body now excludes the reserved Notes lines.
 >
 > Amended 2026-10-04: new IDs are `dk-<8hex>` (`bl-<8hex>` stays valid and immutable); index is `.docket/index.json`; claims are `<git-common-dir>/docket-claims.json`; `fixes` legality per docs/PLAN.md section 7. The `bl` command name below is now `docket`/`dk`.
@@ -59,7 +61,7 @@ Question or idea text, any Markdown.
 | `id` | `dk-<8hex>` or `bl-<8hex>` | must equal the filename stem |
 | `type` | enum | `feature \| bug \| task \| idea` |
 | `created` | date | immutable |
-| `status` | enum | `todo \| wip \| done \| dropped` (`dropped` is the tombstone; never delete files). "Blocked" is derived from `blocked_by` containing any item not `done`/`dropped`; never stored |
+| `status` | enum | `todo \| wip \| verify \| done \| dropped` (`dropped` is the tombstone; never delete files). "Blocked" is derived from `blocked_by` containing any item not `done`/`dropped`; never stored |
 | `since` | date | date the current status began; `docket set status` rewrites it, nothing else does (except a batch move-in, which may set historical `created`/`since`, ADR-21) |
 | `area` | token | free kebab token (`eng`, `ui`); empty allowed |
 | `priority` | enum | `P0 \| P1 \| P2 \| P3` |
@@ -77,7 +79,7 @@ Stored on the source item only; never mirrored. Reverse lookups ("bugs against X
 ## Claims (in-work coordination)
 `<git-common-dir>/docket-claims.json` (`git rev-parse --git-common-dir`), shared by all worktrees of a clone, never committed:
 `{"version":1,"claims":{"bl-8e1d4c2a":{"worktree":"C:/path","branch":"feat-x","agent":"claude","at":"2026-10-04T12:00:00Z"}}}`
-`docket claim` writes (atomic rename), `docket release` or `docket set status done` removes; a claim whose worktree path no longer exists is expired on read. Advisory only; durable state is `status: wip` + `since` on the branch.
+`docket claim` writes (atomic rename), `docket release` or `docket set status verify`/`done`/`dropped` removes; a claim whose worktree path no longer exists is expired on read. Advisory only; durable state is `status: wip` + `since` on the branch.
 
 ## `docket check` enforces (errors fail the pre-push gate; warnings print)
 1. Every file in `docs/items/` named `dk-<8hex>.md` or `bl-<8hex>.md`; frontmatter fence present at line 1 and closed.

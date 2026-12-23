@@ -55,9 +55,14 @@ them. Every command takes `--repo <path>` and `--json` (one JSON document on std
 
 ## Status
 
-- `todo` to `wip` to `done`. Start: `dk claim <id>` then `dk set <id> --status wip`. Finish:
+- `todo` to `wip` to `verify` to `done`. Start: `dk claim <id>` then `dk set <id> --status wip`. Finish:
   `dk set <id> --status done` (this releases the claim). `dk release <id>` gives up work without finishing.
   Claims are advisory and per clone.
+- Use `verify` once the code is shipped and only an owner check or an installed-app / post-apply check
+  remains: `dk set <id> --status verify` (this releases the claim), then add a note saying what is pending.
+  Whoever runs that check sets `done`, or back to `wip` if it fails. A `verify` item is still open: it is
+  listed by default and still blocks the items that depend on it. If nothing is left to check, go straight
+  from `wip` to `done`.
 - Outcome items (owner ruling 2026-11-22) close on the installed result. Body lines (facts, own line each): `Outcome: yes`
   marks one; `dk set --status done` is refused until it has `Installed-measurement: <what was measured on the
 installed result>`. A recorded `Safety-switch-off: <dk-id>` must name an existing follow-up whose body has an

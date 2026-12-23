@@ -39,7 +39,7 @@ approved the new item list.
    ```
 
    **Keys:** `type` (feature, bug, task, idea), `priority` (P0 to P3, no mark means P2), `status` (todo,
-   wip, done, dropped), `title` (one line), optional `body`, `area`, `created` and `since` (YYYY-MM-DD).
+   wip, verify, done, dropped), `title` (one line), optional `body`, `area`, `created` and `since` (YYYY-MM-DD).
 
    **Dates:** when the old entry states one, e.g. "(done 2026-08-22)", carry it. Real, not future,
    `since >= created`; one alone fills both; none keeps today.

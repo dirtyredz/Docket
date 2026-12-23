@@ -35,7 +35,7 @@ export const REQUIRED_KEYS = Object.freeze([
 
 export const ENUMS = Object.freeze({
   type: Object.freeze(["feature", "bug", "task", "idea"]),
-  status: Object.freeze(["todo", "wip", "done", "dropped"]),
+  status: Object.freeze(["todo", "wip", "verify", "done", "dropped"]),
   priority: Object.freeze(["P0", "P1", "P2", "P3"]),
 });
 
@@ -52,8 +52,10 @@ export function assertEnum(field, value) {
   return value;
 }
 
-/** Statuses that end work: completion removes claims and stops counting as a blocker. */
+/** Statuses that end work: a closed item stops counting as a blocker. */
 export const CLOSED_STATUSES = Object.freeze(["done", "dropped"]);
+/** Entering one of these releases the item's claim: closed, or shipped and only awaiting a check. */
+export const CLAIM_RELEASING_STATUSES = Object.freeze(["verify", ...CLOSED_STATUSES]);
 
 /** `dk-` is minted for new items; `bl-` (a legacy ID prefix carried over from older backlogs) stays valid and immutable. */
 export const ID_PREFIXES = Object.freeze(["dk", "bl"]);

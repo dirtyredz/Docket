@@ -63,8 +63,8 @@ Claims and the index live under `src/state/` and are passed into core operations
 ## Claims
 
 Advisory, per clone: `docket-claims.json` in the git common dir, guarded by its own lock, atomic
-read-modify-write. A claim whose worktree path no longer exists expires on read. `release` and
-completion remove the matching claim. The durable state is `status: wip` + `since` on the branch;
+read-modify-write. A claim whose worktree path no longer exists expires on read. `release`, a move to
+`verify` and completion remove the matching claim. The durable state is `status: wip` + `since` on the branch;
 claim cleanup failure is reported without pretending the item write failed.
 
 ## Registry
