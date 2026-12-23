@@ -106,8 +106,8 @@ elsewhere (omitting it skips the check: a UI should always send it).
 
 - `setItem(ctx, id, changes, {today: localDate(), expect, claims})`, `changes`: `{status?, priority?,
 title?, type?, area?, placement?}` (`title` rewrites only the H1) → `{data: {id, changed, fields, completed,
-revision, noop, claimReleased?}, warnings}`. Completing an item releases its claim; a failed release is
-  a warning, never a failed save.
+revision, noop, claimReleased?}, warnings}`. Completing an item, or moving it to `verify`, releases its
+  claim (`completed` stays true only for `done`/`dropped`); a failed release is a warning, never a failed save.
 - `replaceBody(ctx, id, body, {expect, allowEmptyBody?})` replaces exactly the facts text after the H1 → `{id, noop,
 revision}`. A new body that is empty or only whitespace is `DOCKET_INVALID` (`details.field: "body"`) unless
   `allowEmptyBody` is true.

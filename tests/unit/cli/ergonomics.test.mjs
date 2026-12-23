@@ -148,14 +148,20 @@ describe("list", () => {
   test("--count-by status counts every status with --all, zeros included", () => {
     const r = repo(items());
     const d = run(r, ["list", "--all", "--count-by", "status"]).json.data;
-    assert.deepEqual(d.counts, { todo: 1, wip: 1, done: 1, dropped: 1 });
+    assert.deepEqual(d.counts, { todo: 1, wip: 1, verify: 0, done: 1, dropped: 1 });
     assert.equal(d.total, 4);
     assert.equal(d.countBy, "status");
   });
 
   test("--count-by respects the default open view; type and priority work", () => {
     const r = repo(items());
-    assert.deepEqual(counts(r, "--count-by", "status"), { todo: 1, wip: 1, done: 0, dropped: 0 });
+    assert.deepEqual(counts(r, "--count-by", "status"), {
+      todo: 1,
+      wip: 1,
+      verify: 0,
+      done: 0,
+      dropped: 0,
+    });
     const types = counts(r, "--all", "--count-by", "type");
     assert.deepEqual(types, { feature: 0, bug: 1, task: 2, idea: 1 });
     const prios = counts(r, "--all", "--count-by", "priority");
@@ -165,7 +171,7 @@ describe("list", () => {
   test("--count-by is not limited by --limit; text mode prints counts and a total", () => {
     const r = repo(items());
     const out = runCli(["list", "--all", "--limit", "1", "--count-by", "status", "--repo", r.root]);
-    assert.match(out.stdout, /todo\s+1\nwip\s+1\ndone\s+1\ndropped\s+1\ntotal\s+4\n/);
+    assert.match(out.stdout, /todo\s+1\nwip\s+1\nverify\s+0\ndone\s+1\ndropped\s+1\ntotal\s+4\n/);
   });
 
   test("--count-by rejects an unknown field", () => {
@@ -191,7 +197,7 @@ describe("per-command help", () => {
     assert.equal(out.status, 0);
     assert.match(out.stdout, /^Usage: docket add/);
     assert.match(out.stdout, /type\s+feature \| bug \| task \| idea/);
-    assert.match(out.stdout, /status\s+todo \| wip \| done \| dropped/);
+    assert.match(out.stdout, /status\s+todo \| wip \| verify \| done \| dropped/);
     assert.match(out.stdout, /priority\s+P0 \| P1 \| P2 \| P3/);
     assert.match(out.stdout, /--batch/);
     assert.doesNotMatch(out.stdout, /Markdown work items per repo/);
@@ -266,7 +272,7 @@ describe("notes: counting, stdin and failure envelopes (0.6.0)", () => {
   test("--count-by status --notes open counts only the filtered items", () => {
     const r = fixture();
     const d = run(r, ["list", "--count-by", "status", "--notes", "open"]).json.data;
-    assert.deepEqual(d.counts, { todo: 1, wip: 0, done: 0, dropped: 0 });
+    assert.deepEqual(d.counts, { todo: 1, wip: 0, verify: 0, done: 0, dropped: 0 });
     assert.equal(d.total, 1);
   });
 

@@ -19,7 +19,7 @@ Unknown activity has null timestamps/days and an explicit reason; IDs are repeat
 
 Reset still-WIP items bound to the canonical path to todo, with one "work stopped" discussion note.
 Operates on items in --repo (or this checkout), including after the path was removed.
-Closed or reassigned items are untouched; repeating release is a successful no-op.`,
+Items no longer wip (e.g. verify or closed) and reassigned items are untouched; repeating release is a successful no-op.`,
   init: `Usage: docket init [--gate] [--no-agent-snippet] [--dry-run]
 
 Make this repo a Docket repo (idempotent). Creates docs/items/ and docket.json, ignores .docket/ and
