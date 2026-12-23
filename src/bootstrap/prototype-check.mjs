@@ -8,7 +8,7 @@
 // Prototype of `bl check` for ITEM-SPEC v1. Usage: node bl-check.mjs <repo-or-worktree-root>
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 export const KEYS = (process.env.BL_KEYS ?? 'id,type,created,status,since,area,priority,rank,parent,fixes,blocked_by,relates').split(',');
-const ENUM = { status:['todo','wip','done','dropped'], type:['feature','bug','task','idea'], priority:['P0','P1','P2','P3'] };
+const ENUM = { status:['todo','wip','verify','done','dropped'], type:['feature','bug','task','idea'], priority:['P0','P1','P2','P3'] };
 const ID = /^(dk|bl)-[0-9a-f]{8}$/, DATE = /^\d{4}-\d{2}-\d{2}$/, TOK = /^[A-Za-z0-9._-]+$/;
 export function parse(text) { // lenient structural parse; returns {fm:{k:v}, order:[k], title, body, errs:[]}
   const errs = [], lines = text.split('\n'), fm = {}, order = [];
