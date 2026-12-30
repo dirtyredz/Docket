@@ -1,6 +1,6 @@
 // `add`: mint a `dk-` ID, put the item at the end of its priority band, never overwrite a file.
-import { assertEnum } from "../format/schema.mjs";
-import { cleanTitle, newItemRest } from "../format/content-edit.mjs";
+import { assertEnum, cleanTitle } from "../format/schema.mjs";
+import { newItemRest } from "../format/content-edit.mjs";
 import { allocateId } from "../identity/id.mjs";
 import { rankAtEnd } from "../identity/rank.mjs";
 import { assertCloseable } from "./closing/outcome.mjs";

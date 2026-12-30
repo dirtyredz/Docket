@@ -1,5 +1,5 @@
 // Item schema constants (docs/research/ITEM-SPEC.md, amended 2026-10-04). Fixed: no configurable vocabulary.
-// Plus assertEnum, the one check of a caller-supplied enum value (add, batch and set share it).
+// Plus the checks of caller-supplied values: assertEnum (add, batch and set) and cleanTitle (add and set).
 import { CODES, docketError } from "../errors.mjs";
 
 export const KEYS = Object.freeze([
@@ -50,6 +50,18 @@ export function assertEnum(field, value) {
     });
   }
   return value;
+}
+
+/**
+ * Trim and validate a title: one non-empty line. Shared by add and set --title. Throws DOCKET_INVALID
+ * (details: {field: "title"}).
+ */
+export function cleanTitle(raw) {
+  const title = (raw ?? "").trim();
+  if (!title || /[\r\n]/.test(title)) {
+    throw docketError(CODES.INVALID, "title must be one non-empty line", { field: "title" });
+  }
+  return title;
 }
 
 /** Statuses that end work: a closed item stops counting as a blocker. */

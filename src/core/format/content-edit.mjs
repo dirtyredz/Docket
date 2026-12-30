@@ -1,21 +1,8 @@
 // Item content edits: build or rewrite the text after the frontmatter (`rest`) from the slices
 // parseContent (content.mjs) found. Every edit keeps the bytes it does not own: a title edit rewrites only
-// the H1, a body edit only the facts slice, a note edit appends or flips one state token. Plus the title
-// rule (cleanTitle) that add and set share. Never decodes or rewrites frontmatter.
-import { CODES, docketError } from "../errors.mjs";
+// the H1, a body edit only the facts slice, a note edit appends or flips one state token. Never decodes or
+// rewrites frontmatter.
 import { NOTES_HEADING, noteHeader } from "./content.mjs";
-
-/**
- * Trim and validate a title: one non-empty line. Shared by add and set --title. Throws DOCKET_INVALID
- * (details: {field: "title"}).
- */
-export function cleanTitle(raw) {
-  const title = (raw ?? "").trim();
-  if (!title || /[\r\n]/.test(title)) {
-    throw docketError(CODES.INVALID, "title must be one non-empty line", { field: "title" });
-  }
-  return title;
-}
 
 /** The `rest` for a new item: H1 title, blank line, optional body, single trailing newline. */
 export function newItemRest(title, body = "") {

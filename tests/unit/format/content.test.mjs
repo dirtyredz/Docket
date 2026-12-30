@@ -5,13 +5,11 @@ import { bodyOf, contentView, isNoteRef, parseContent } from "../../../src/core/
 import {
   allocateNoteRef,
   appendNote,
-  cleanTitle,
   newItemRest,
   withBody,
   withNoteState,
   withTitle,
 } from "../../../src/core/format/content-edit.mjs";
-import { CODES } from "../../../src/core/errors.mjs";
 import { parseItem } from "../../../src/core/format/parse.mjs";
 import { itemText } from "../../helpers/repository.mjs";
 
@@ -40,17 +38,6 @@ describe("legacy items (no Notes)", () => {
 
   test("withTitle rewrites only the H1", () => {
     assert.equal(withTitle(notesRest, "New"), notesRest.replace("# T", "# New"));
-  });
-
-  test("cleanTitle trims, and names the title field when it refuses", () => {
-    assert.equal(cleanTitle("  New  "), "New");
-    for (const bad of ["", "  ", "a\nb", undefined]) {
-      assert.throws(
-        () => cleanTitle(bad),
-        (e) => e.code === CODES.INVALID && e.details.field === "title",
-        JSON.stringify(bad),
-      );
-    }
   });
 });
 

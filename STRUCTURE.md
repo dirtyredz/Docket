@@ -58,7 +58,7 @@ integration/init  -->  repository, storage, integration/gate (install)
 
 - `src/bootstrap/` — recovered merge-test validator and a bootstrap adapter (quarantined; not shipped)
 - `src/core/` — the shared error type (`errors.mjs`)
-- `src/core/format/` — schema constants and `assertEnum`, strict parser, canonical serializer, round-trip guard, content grammar and read model (`content.mjs`) and content edits with the title rule (`content-edit.mjs`)
+- `src/core/format/` — schema constants, `assertEnum`, `cleanTitle`, strict parser, canonical serializer, round-trip guard, content grammar and read model (`content.mjs`) and content edits (`content-edit.mjs`)
 - `src/core/validation/` — item checks, relation graph integrity, warnings, check orchestration, `checkStore`
 - `src/core/identity/` — random ID allocation, fractional rank, local-date rules
 - `src/core/items/` — add, batch add, set (releases claims on completion), complete, link and `linkItem`, query, detail, the relations view, revision preconditions and the shared mutation transaction (`withWritten`)

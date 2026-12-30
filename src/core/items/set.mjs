@@ -1,8 +1,8 @@
 // `set`: edit scalar fields. id and created never change. A real status change rewrites `since`; a
 // no-op status assignment does not. Reordering takes relative placement, never a caller-supplied rank.
 import { CODES, docketError, notFound } from "../errors.mjs";
-import { CLOSED_STATUSES, assertEnum } from "../format/schema.mjs";
-import { cleanTitle, withTitle } from "../format/content-edit.mjs";
+import { CLOSED_STATUSES, assertEnum, cleanTitle } from "../format/schema.mjs";
+import { withTitle } from "../format/content-edit.mjs";
 import { rankAtEnd, rankAtStart, rankBetween } from "../identity/rank.mjs";
 import { editableRecord } from "./transaction.mjs";
 import { bandRanks } from "./add.mjs";
