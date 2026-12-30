@@ -64,7 +64,7 @@ Settled entries and the original wording of shortened ones: `records/gotchas-202
 - **Batch dates are batch-only.** `created`/`since` must be real, not future, `since >= created` (one fills both).
   `add` has no date flags and `set status` stamps today, so historical dates come only from a move-in batch.
 - **`gate install` / `--dry-run` wording.** Dry runs write nothing, including git config; changed steps read
-  "would be created/updated". In `--json`, read `hook.change`; `hook.state` is a deprecated alias.
+  "would be created/updated". In `--json`, read `hook.change`.
 - **Headless contexts carry no `gitDir`.** Both openers return `{root, commonDir, itemsDir, docketDir,
 configPath}`; only `resolveRepo`/`contextAtRoot` add `gitDir`, and nothing in core reads it.
 - **`npm install --global` needs an absolute tarball path**; a relative one is read as a GitHub spec.
