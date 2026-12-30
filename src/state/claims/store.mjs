@@ -143,9 +143,10 @@ export function withWorkLock(commonDir, run) {
 
 /**
  * Release `id`. Only the holding worktree may release unless `force`. Returns {released, claim}.
- * Releasing an unclaimed item is a no-op (released: false).
+ * Releasing an unclaimed item is a no-op (released: false). With `expected` (a claim, or null for none)
+ * any other claim, including a refresh of that one, is kept (released: false).
  */
-export function releaseItem(commonDir, id, { worktree, force = false }) {
+export function releaseItem(commonDir, id, { worktree, force = false, expected }) {
   return withLock(lockPath(commonDir), () => {
     const { claims, expired, work } = loadEnvelope(commonDir);
     const claim = claims[id] ?? null;
@@ -154,6 +155,10 @@ export function releaseItem(commonDir, id, { worktree, force = false }) {
       return { released: false, claim: null };
     }
     if (!force && !samePath(claim.worktree, worktree)) throw claimedError(id, claim);
+    const replaced =
+      expected !== undefined &&
+      (claim.at !== expected?.at || claim.worktree !== expected?.worktree);
+    if (replaced) return { released: false, claim };
     delete claims[id];
     write(commonDir, claims, work);
     return { released: true, claim };

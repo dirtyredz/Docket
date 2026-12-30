@@ -108,6 +108,7 @@ elsewhere (omitting it skips the check: a UI should always send it).
 title?, type?, area?, placement?}` (`title` rewrites only the H1) → `{data: {id, changed, fields, completed,
 revision, noop, claimReleased?}, warnings}`. Completing an item, or moving it to `verify`, releases its
   claim (`completed` stays true only for `done`/`dropped`); a failed release is a warning, never a failed save.
+  A claim recorded after the item write (a concurrent `dk claim`) is kept.
 - `replaceBody(ctx, id, body, {expect, allowEmptyBody?})` replaces exactly the facts text after the H1 → `{id, noop,
 revision}`. A new body that is empty or only whitespace is `DOCKET_INVALID` (`details.field: "body"`) unless
   `allowEmptyBody` is true.
