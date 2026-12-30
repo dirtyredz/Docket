@@ -1,4 +1,4 @@
-// Shared file/stdin reading for CLI commands (lenient, strict UTF-8 and strict LF-only variants).
+// Shared file/stdin reading for CLI commands (strict UTF-8, and a strict LF-only variant).
 import fs from "node:fs";
 import { usageError } from "./args.mjs";
 
@@ -10,12 +10,7 @@ function readBytes(file, what) {
   }
 }
 
-/** Read a file, or all of stdin for "-" (the caller's stdin, UTF-8, tolerant; a BOM is kept). */
-export function readInput(file, what) {
-  return readBytes(file, what).toString("utf8");
-}
-
-/** Like readInput, but invalid UTF-8 is refused and a leading BOM is dropped. */
+/** Read a file, or all of stdin for "-", as UTF-8: invalid bytes are refused, a leading BOM dropped. */
 export function readUtf8Input(file, what) {
   const bytes = readBytes(file, what);
   try {

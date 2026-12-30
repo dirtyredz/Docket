@@ -4,7 +4,7 @@ import { planAdd } from "../../../core/items/add.mjs";
 import { parseBatch, planAddBatch } from "../../../core/items/batch.mjs";
 import { mutateWorkStore as mutateStore } from "../../../state/claims/work.mjs";
 import { many, parseCommand, usageError } from "../../args.mjs";
-import { readInput, readUtf8Input } from "../../input.mjs";
+import { readUtf8Input } from "../../input.mjs";
 import { bool, flagNamed, repeat, repoOf, str } from "./options.mjs";
 
 function readBody(args) {
@@ -27,7 +27,7 @@ const created = (item, revision) => ({
 async function addBatch(args, io) {
   const clash = [...SINGLE_ONLY, ...SINGLE_LISTS].filter((k) => args[k] !== undefined);
   if (clash.length) throw usageError(`--batch cannot be combined with --${clash.join(", --")}`);
-  const inputs = parseBatch(readInput(args.batch, "batch"));
+  const inputs = parseBatch(readUtf8Input(args.batch, "batch"));
   const ctx = repoOf(args, io);
   const { value, written } = mutateStore(ctx, (s) =>
     planAddBatch(s, inputs, { today: localDate(), allowEmptyBody: args["allow-empty-body"] }),
