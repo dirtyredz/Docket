@@ -304,3 +304,38 @@ test("a destination held past the budget fails cleanly from the CLI", windowsOnl
   assert.equal(readItem(repo.root, "dk-00000001"), before);
   noTemps(items);
 });
+
+// dk-b11e3a1c: after a create-only link the temp name is a second hard link to the item.
+test("createOnly retries removing a briefly held temp file (dk-b11e3a1c)", (t) => {
+  const { dir, cleanup } = tempDir();
+  t.after(cleanup);
+  const file = path.join(dir, "a.txt");
+  const held = fail("EPERM", 2);
+  const unlink = (p) => {
+    held();
+    fs.unlinkSync(p);
+  };
+  atomicWrite(file, "ok", {
+    createOnly: true,
+    ops: { rename: fs.renameSync, link: fs.linkSync, unlink },
+  });
+  assert.equal(fs.readFileSync(file, "utf8"), "ok");
+  noTemps(dir);
+});
+
+test("a temp file that stays held does not fail a saved write, within a bounded budget", (t) => {
+  const { dir, cleanup } = tempDir();
+  t.after(cleanup);
+  const file = path.join(dir, "a.txt");
+  let calls = 0;
+  const unlink = () => {
+    calls++;
+    throw Object.assign(new Error("injected EBUSY"), { code: "EBUSY" });
+  };
+  atomicWrite(file, "ok", {
+    createOnly: true,
+    ops: { rename: fs.renameSync, link: fs.linkSync, unlink },
+  });
+  assert.equal(fs.readFileSync(file, "utf8"), "ok");
+  assert.ok(calls > 1 && calls <= 10, `unlink attempts: ${calls}`);
+});

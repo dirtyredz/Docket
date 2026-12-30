@@ -2,8 +2,8 @@
 id: dk-b11e3a1c
 type: bug
 created: 2026-12-22
-status: todo
-since: 2026-12-22
+status: wip
+since: 2026-12-29
 area:
 priority: P3
 rank: zzzt

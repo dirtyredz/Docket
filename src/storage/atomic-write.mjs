@@ -1,7 +1,8 @@
 // Durable replacement: temp file in the same directory, fsync, then rename (or hard-link for create-only).
 // Windows can refuse a rename or link transiently while an editor, indexer or antivirus holds the
-// destination open, so those steps retry with backoff (about 5 s in all) before giving up with DOCKET_LOCKED. The temp file never
-// survives. Keep the budget far below the lock's staleMs (lock.mjs), since writers retry while locked.
+// destination open, so those steps retry with backoff (about 5 s in all) before giving up with DOCKET_LOCKED. Removing the temp
+// file retries too, on a much smaller budget; a temp still held after that is left behind, because the
+// write itself succeeded. Keep the budgets far below the lock's staleMs (lock.mjs): writers retry while locked.
 import { CODES, docketError } from "../core/errors.mjs";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
@@ -25,6 +26,9 @@ export function withRetry(fn, { attempts = 24, delayMs = 15, maxDelayMs = 250 } 
   }
 }
 
+// About 0.5 s: it adds to the link or rename budget while the caller holds its lock.
+const UNLINK_RETRY = { attempts: 8, delayMs: 15, maxDelayMs: 100 };
+
 export const isTransient = (err) => TRANSIENT.has(err.code);
 
 /** The clear form of a retry budget that ran out; other errors pass through. */
@@ -37,12 +41,13 @@ function busy(err, target) {
 const defaultOps = {
   rename: (from, to) => fs.renameSync(from, to),
   link: (from, to) => fs.linkSync(from, to),
+  unlink: (file) => fs.unlinkSync(file),
 };
 
 /**
  * Write `data` to `target` atomically.
  * createOnly: fail with code DOCKET_EXISTS instead of replacing an existing file (hard link is atomic
- * no-overwrite). `ops` lets tests inject rename/link failures.
+ * no-overwrite). `ops` lets tests inject rename/link/unlink failures.
  */
 export function atomicWrite(target, data, { createOnly = false, ops = defaultOps, retry } = {}) {
   const dir = path.dirname(target);
@@ -77,10 +82,11 @@ export function atomicWrite(target, data, { createOnly = false, ops = defaultOps
     }
   } finally {
     // After a rename the temp name is gone; after a link (or any failure) it must be removed.
+    const unlink = ops.unlink ?? defaultOps.unlink;
     try {
-      fs.unlinkSync(tmp);
+      withRetry(() => unlink(tmp), UNLINK_RETRY);
     } catch {
-      /* already renamed away */
+      /* gone already, or still held: never fail a saved write or hide the write's own error */
     }
   }
   syncDirectory(dir);
