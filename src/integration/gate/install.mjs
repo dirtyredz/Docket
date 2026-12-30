@@ -7,7 +7,7 @@ import { CODES, docketError } from "../../core/errors.mjs";
 import { git, resolveRepo, tryGit } from "../../repository/context.mjs";
 import { toSlash } from "../../repository/paths.mjs";
 import { atomicWrite } from "../../storage/atomic-write.mjs";
-import { defaultGateRoot, readActive } from "./paths.mjs";
+import { defaultGateRoot, readActive, readIfPresent } from "./paths.mjs";
 
 const MANAGED_MARKERS = ["structure-gate: managed hook", ".structure-review-pending"];
 
@@ -65,19 +65,15 @@ export function installRepo(
   if (!template.includes("docket.gateLauncher")) {
     throw docketError(CODES.TEMPLATE_TOO_OLD, `${templatePath} has no Docket callback`);
   }
+  // Read before any write: an unreadable hook must stop the install with nothing changed.
+  const hookFile = path.join(ctx.commonDir, "hooks", "pre-push");
+  const current = readIfPresent(hookFile);
   const config = [
     setConfig(ctx, "docket.gateLauncher", toSlash(launcher), dryRun),
     setConfig(ctx, "docket.gateNode", toSlash(nodePath), dryRun),
   ];
 
-  const hookFile = path.join(ctx.commonDir, "hooks", "pre-push");
   let change;
-  let current = null;
-  try {
-    current = fs.readFileSync(hookFile, "utf8");
-  } catch {
-    /* absent */
-  }
   if (current === null || (isManaged(current) && current !== template)) {
     if (!dryRun) {
       fs.mkdirSync(path.dirname(hookFile), { recursive: true });

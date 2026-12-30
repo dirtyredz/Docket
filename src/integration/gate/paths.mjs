@@ -5,15 +5,28 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { CODES, docketError } from "../../core/errors.mjs";
 
 export function defaultGateRoot(env = process.env) {
   const home = env.DOCKET_HOME || path.join(env.LOCALAPPDATA || os.homedir(), "Docket");
   return path.join(home, "gate");
 }
 
-export function readActive(gateRoot) {
+/** The file's text, or null only when it does not exist. Any other read error throws. */
+export function readIfPresent(file) {
   try {
-    return JSON.parse(fs.readFileSync(path.join(gateRoot, "active.json"), "utf8"));
+    return fs.readFileSync(file, "utf8");
+  } catch (err) {
+    if (err.code === "ENOENT") return null;
+    throw docketError(CODES.GATE_UNREADABLE, `cannot read ${file}: ${err.message}`);
+  }
+}
+
+/** The parsed active.json, or null when it is missing or malformed (promote can then repair it). */
+export function readActive(gateRoot) {
+  const text = readIfPresent(path.join(gateRoot, "active.json"));
+  try {
+    return JSON.parse(text);
   } catch {
     return null;
   }

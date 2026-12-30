@@ -20,6 +20,8 @@ const strip = ({ version, dir, entry, promotedAt }) => ({ version, dir, entry, p
  * staging copy is removed and active.json is untouched, so the previous version stays selected.
  */
 export function promoteDirectory({ gateRoot, stagedDir, version, entry, smoke }) {
+  // Read before any write: an unreadable active.json must not lose the previous-version pointer.
+  const previous = readActive(gateRoot);
   const versions = path.join(gateRoot, "versions");
   fs.mkdirSync(versions, { recursive: true });
   const dirName = `versions/${version}`;
@@ -39,7 +41,6 @@ export function promoteDirectory({ gateRoot, stagedDir, version, entry, smoke })
   }
   const launcher = path.join(finalDir, "src", "integration", "gate", "launcher.mjs");
   atomicWrite(path.join(gateRoot, "launcher.mjs"), fs.readFileSync(launcher));
-  const previous = readActive(gateRoot);
   const active = {
     version,
     dir: dirName,
