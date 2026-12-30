@@ -17,4 +17,4 @@ From the 2026-10-31 structure review (abstraction lens). `src/integration/gate/i
 
 Acceptance: the removal condition (a version, or confirming Command Deck reads `change`) is recorded on the constant or in DECISIONS.md; once it holds, the alias is deleted.
 
-Removed 2026-12-30: no read of `hook.state` or `hook.change` was found in Command Deck (source search) or in this repo. The field is gone from both `gate install --json` and `init --gate --json`.
+Removed 2026-12-30: nothing in this repo reads `hook.state` (the CLI renders `hook.change`), and a source search of Command Deck found no read of either field. The field is gone from both `gate install --json` and `init --gate --json`.
