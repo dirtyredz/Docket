@@ -36,6 +36,7 @@ scripts/release/        owner-run release scripts (cut, publish, install) and th
 
 ```
 CLI  -->  core  -->  repository, storage
+repository, state/index  -->  storage (item-store entry shape)
 CLI  -->  state (index, claims, registry), repository
 state, integration  -->  core
 library  -->  core, state, repository (re-export only)

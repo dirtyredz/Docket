@@ -1,5 +1,5 @@
 // Canonical item writing: the 12 keys in fixed order, then the untouched text after the fence.
-// Content helpers (title, body, Notes) live in content.mjs.
+// Title, body and Notes edits live in content-edit.mjs; the grammar and read model in content.mjs.
 import { isDeepStrictEqual } from "node:util";
 import { CODES, docketError } from "../errors.mjs";
 import { parseItem } from "./parse.mjs";

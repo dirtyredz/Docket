@@ -9,7 +9,7 @@ gate, `docket init`, the move-in playbook, the repo registry, facts and notes an
 - Read `STRUCTURE.md` (code map and `## Layout`), then `docs/GOTCHAS.md`. `docs/ARCHITECTURE.md` for
   flows, `docs/DECISIONS.md` for why.
 - Stack: Node >= 22 (24 planned, ADR-13), plain ESM (`.mjs`), npm, `node:test`. No TypeScript.
-- Tests: `npm test` (everything), or `npm run test:<area>` (unit areas live under `tests/unit/`) for bootstrap, format, core, storage, cli,
+- Tests: `npm test` (everything), or `npm run test:<area>` (unit areas live under `tests/unit/`) for bootstrap, format, core, storage, repository, cli,
   coordination (tests/unit/state), registry (tests/unit/state/registry), integration, packaging, scripts, layout (bootstrap and layout are scripts, not test folders). Integration and packaging do real pushes to temp bare
   remotes and need the harness template (`~/.claude/hooks/structure/pre-push.template.sh`; CI uses the vendored
   `tests/fixtures/hooks/` copy via `DOCKET_HOOK_TEMPLATE`, ADR-31). `test:scripts` runs the release scripts' test.
