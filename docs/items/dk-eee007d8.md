@@ -2,7 +2,7 @@
 id: dk-eee007d8
 type: bug
 created: 2026-12-22
-status: wip
+status: done
 since: 2026-12-29
 area:
 priority: P2
