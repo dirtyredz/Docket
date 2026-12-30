@@ -2,7 +2,7 @@
 id: dk-91df4aec
 type: bug
 created: 2026-12-23
-status: wip
+status: done
 since: 2026-12-29
 area:
 priority: P3

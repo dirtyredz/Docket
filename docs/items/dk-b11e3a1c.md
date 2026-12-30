@@ -2,7 +2,7 @@
 id: dk-b11e3a1c
 type: bug
 created: 2026-12-22
-status: wip
+status: done
 since: 2026-12-29
 area:
 priority: P3
