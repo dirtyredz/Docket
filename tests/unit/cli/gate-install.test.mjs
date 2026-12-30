@@ -1,5 +1,5 @@
-// `docket gate install` reads hook.change (the shared report vocabulary); hook.state stays in the JSON
-// only as a deprecated alias. Uses a stand-in promoted gate and template: no real promotion or push.
+// `docket gate install` reports the hook as hook.path and hook.change (the shared report vocabulary).
+// Uses a stand-in promoted gate and template: no real promotion or push.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -24,16 +24,14 @@ function setup() {
   return { repo, install };
 }
 
-test("hook.change drives the report; hook.state is the deprecated alias", () => {
+test("hook.change drives the report", () => {
   const { install } = setup();
   const first = install();
   assert.equal(first.status, 0, first.stderr);
-  assert.deepEqual(
-    [first.json.data.hook.change, first.json.data.hook.state],
-    ["created", "installed"],
-  );
+  assert.deepEqual(Object.keys(first.json.data.hook), ["path", "change"]);
+  assert.equal(first.json.data.hook.change, "created");
   const second = install().json.data.hook;
-  assert.deepEqual([second.change, second.state], ["unchanged", "current"]);
+  assert.equal(second.change, "unchanged");
 });
 
 test("a foreign hook is reported from hook.change and left alone", () => {

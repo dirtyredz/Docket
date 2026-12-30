@@ -2,8 +2,8 @@
 id: dk-ebe826bd
 type: task
 created: 2026-10-31
-status: todo
-since: 2026-10-31
+status: wip
+since: 2026-12-29
 area:
 priority: P3
 rank: zt
