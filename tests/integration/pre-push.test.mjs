@@ -166,6 +166,8 @@ describe("composed pre-push gate", { skip }, () => {
 
   test("pending structure review still blocks after Docket passes", () => {
     const r = setup();
+    // The file must exist: the harness gate drops marker entries for deleted or git-ignored files.
+    fs.writeFileSync(path.join(r.root, "x.mjs"), "export const x = 1;\n");
     fs.writeFileSync(
       path.join(r.root, ".structure-review-pending"),
       '{"f":"x.mjs","c":3,"k":"code"}\n',
